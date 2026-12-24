@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import datetime
-from dataclasses import dataclass, field
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field, replace
 
 from lxml import etree
 from sqlalchemy import select
@@ -21,8 +23,8 @@ from bic.models import (
     TypePersonne,
     TypePiece,
 )
-from bic.validation.rules import REGLES, ContexteFichier, evaluer_regles
-from bic.validation.xsd_validator import valider_structure
+from bic.validation.rules import REGLES, Constat, ContexteFichier, evaluer_regles
+from bic.validation.xsd_validator import Rejet, lire_declaration
 
 #: Sévérité associée à chaque code, dérivée du registre de règles métier.
 _SEVERITE_PAR_CODE: dict[str, str] = {}
@@ -79,43 +81,100 @@ def _decision(severites: list[str]) -> str:
     return "ACCEPTE"
 
 
+def _rejeter_fichier(
+    racine: etree._Element | None,
+    erreurs: list[Rejet],
+    code_declarant: str | None,
+    date_reference: datetime.date | None,
+) -> RapportValidation:
+    """Rapport d'un fichier que l'on ne peut pas lire en confiance : rien n'est accepté."""
+    date_arrete = date_reference or datetime.date.today()
+    nombre_emprunteurs = nombre_contrats = 0
+    if racine is not None:
+        nombre_emprunteurs = len(racine.findall("emprunteurs/emprunteur"))
+        nombre_contrats = len(racine.findall("contrats/contrat"))
+        code_declarant = code_declarant or racine.findtext("entete/code_declarant")
+        with contextlib.suppress(ValueError):
+            date_arrete = datetime.date.fromisoformat(racine.findtext("entete/date_arrete") or "")
+
+    code_declarant = code_declarant or "?"
+    return RapportValidation(
+        code_declarant=code_declarant,
+        date_arrete=date_arrete,
+        nombre_emprunteurs=nombre_emprunteurs,
+        nombre_contrats=nombre_contrats,
+        nombre_contrats_acceptes=0,
+        nombre_contrats_reserve=0,
+        nombre_contrats_rejetes=nombre_contrats,
+        fichier_rejete=True,
+        rejets=[
+            RejetRapport(
+                code_declarant=code_declarant,
+                date_arrete=date_arrete,
+                entite=erreur.entite,
+                identifiant=str(erreur.ligne),
+                champ=erreur.champ,
+                code=erreur.code,
+                severite="BLOQUANT",
+                valeur_recue="",
+                message_correction=erreur.message,
+            )
+            for erreur in erreurs
+        ],
+    )
+
+
+def _controler_ligne(
+    entite: str,
+    identifiant: str,
+    champs: dict[str, str],
+    contexte: ContexteFichier,
+    erreurs_xsd: list[Rejet],
+) -> list[Constat]:
+    """Applique les règles métier à une ligne, puis y ajoute ce que seul le schéma a vu.
+
+    Les codes E001 à E015 ont souvent été vus deux fois, par le schéma et par une règle :
+    on garde alors la règle, dont le message est plus précis.
+    """
+    constats = evaluer_regles(entite, identifiant, champs, contexte)
+    deja_signales = {(constat.champ, constat.code) for constat in constats}
+    for erreur in erreurs_xsd:
+        if (erreur.champ, erreur.code) in deja_signales:
+            continue
+        constats.append(
+            Constat(
+                entite=entite,
+                identifiant=identifiant,
+                champ=erreur.champ,
+                code=erreur.code,
+                severite=_SEVERITE_PAR_CODE.get(erreur.code, "BLOQUANT"),
+                valeur_recue=champs.get(erreur.champ, ""),
+                message_correction=erreur.message,
+            )
+        )
+    return constats
+
+
 def _valider(
     contenu_xml: bytes,
     declarants_connus: set[str],
     date_reference: datetime.date | None,
     code_declarant_attendu: str | None = None,
 ) -> tuple[RapportValidation, dict[str, str], list[dict[str, str]], list[dict[str, str]]]:
-    """Exécute la validation XSD + règles métier, retourne le rapport et les données parsées."""
-    rejets_structurels = valider_structure(contenu_xml)
+    """Exécute la validation XSD + règles métier, retourne le rapport et les données parsées.
 
-    if rejets_structurels and rejets_structurels[0].code == "E000":
-        erreur = rejets_structurels[0]
-        rapport = RapportValidation(
-            code_declarant="?",
-            date_arrete=date_reference or datetime.date.today(),
-            nombre_emprunteurs=0,
-            nombre_contrats=0,
-            nombre_contrats_acceptes=0,
-            nombre_contrats_reserve=0,
-            nombre_contrats_rejetes=0,
-            fichier_rejete=True,
-            rejets=[
-                RejetRapport(
-                    code_declarant="?",
-                    date_arrete=date_reference or datetime.date.today(),
-                    entite="fichier",
-                    identifiant="?",
-                    champ="?",
-                    code="E000",
-                    severite="BLOQUANT",
-                    valeur_recue="",
-                    message_correction=erreur.message,
-                )
-            ],
-        )
+    Le dictionnaire de décisions donne, pour chaque identifiant de contrat, son sort.
+    """
+    racine, erreurs_xsd = lire_declaration(contenu_xml)
+    erreurs_fichier = [erreur for erreur in erreurs_xsd if erreur.bloque_le_fichier]
+    if racine is None or erreurs_fichier:
+        rapport = _rejeter_fichier(racine, erreurs_fichier, code_declarant_attendu, date_reference)
         return rapport, {}, [], []
 
-    racine = etree.fromstring(contenu_xml)
+    erreurs_par_ligne: dict[tuple[str, int], list[Rejet]] = defaultdict(list)
+    for erreur in erreurs_xsd:
+        erreurs_par_ligne[erreur.entite, erreur.rang].append(erreur)
+
     entete = _element_vers_champs(racine.find("entete"))
     # Identité réellement connue (canal de transmission) : peut différer du contenu de
     # l'en-tête si celui-ci est corrompu, ce qui est précisément ce que détecte E013.
@@ -131,29 +190,57 @@ def _valider(
         date_reference=date_reference or date_arrete,
     )
 
-    # Les codes E001-E015 sont ré-évalués ci-dessous par les règles métier avec le bon
-    # contexte (entité, identifiant) ; on ne garde ici que les rejets structurels
-    # que les règles métier ne couvrent pas, pour éviter un double comptage.
-    rejets: list[RejetRapport] = [
-        RejetRapport(
-            code_declarant=code_declarant_reel,
-            date_arrete=date_arrete,
-            entite="fichier",
-            identifiant="?",
-            champ="?",
-            code=r.code,
-            severite=_SEVERITE_PAR_CODE.get(r.code, "BLOQUANT"),
-            valeur_recue="",
-            message_correction=r.message,
-        )
-        for r in rejets_structurels
-        if r.code not in _SEVERITE_PAR_CODE
-    ]
+    constats = evaluer_regles("entete", code_declarant_reel, entete, contexte)
+    entete_rejetee = any(constat.severite == "BLOQUANT" for constat in constats)
 
-    severites_par_id: dict[str, list[str]] = {}
+    # Un contrat ne peut pas entrer en base sans la fiche de son emprunteur : il suit son
+    # rejet. La banque n'a qu'une cause à corriger, donc une seule ligne dans son rapport.
+    contrats_par_emprunteur = Counter(c["id_emprunteur_source"] for c in contrats)
+    emprunteurs_rejetes: set[str] = set()
+    for rang, champs in enumerate(emprunteurs, start=1):
+        id_emprunteur = champs["id_emprunteur_source"]
+        erreurs = erreurs_par_ligne["emprunteur", rang]
+        for constat in _controler_ligne("emprunteur", id_emprunteur, champs, contexte, erreurs):
+            nombre = contrats_par_emprunteur[id_emprunteur]
+            if constat.severite == "BLOQUANT":
+                emprunteurs_rejetes.add(id_emprunteur)
+                if nombre:
+                    constat = replace(
+                        constat,
+                        message_correction=(
+                            f"{constat.message_correction} En attendant, {nombre} "
+                            f"contrat{'s' if nombre > 1 else ''} de cet emprunteur "
+                            f"{'sont rejetés' if nombre > 1 else 'est rejeté'} avec sa fiche."
+                        ),
+                    )
+            constats.append(constat)
 
-    for constat in evaluer_regles("entete", code_declarant_reel, entete, contexte):
-        rejets.append(
+    severites_par_contrat: dict[str, list[str]] = defaultdict(list)
+    for rang, champs in enumerate(contrats, start=1):
+        id_contrat = champs["id_contrat_source"]
+        erreurs = erreurs_par_ligne["contrat", rang]
+        constats_contrat = _controler_ligne("contrat", id_contrat, champs, contexte, erreurs)
+        severites_par_contrat[id_contrat].extend(c.severite for c in constats_contrat)
+        if entete_rejetee or champs["id_emprunteur_source"] in emprunteurs_rejetes:
+            severites_par_contrat[id_contrat].append("BLOQUANT")
+        constats.extend(constats_contrat)
+        contexte.ids_contrats_vus.add(id_contrat)
+
+    decisions = {
+        id_contrat: _decision(severites) for id_contrat, severites in severites_par_contrat.items()
+    }
+    bilan = Counter(decisions[c["id_contrat_source"]] for c in contrats)
+
+    rapport = RapportValidation(
+        code_declarant=code_declarant_reel,
+        date_arrete=date_arrete,
+        nombre_emprunteurs=len(emprunteurs),
+        nombre_contrats=len(contrats),
+        nombre_contrats_acceptes=bilan["ACCEPTE"],
+        nombre_contrats_reserve=bilan["ACCEPTE_AVEC_RESERVE"],
+        nombre_contrats_rejetes=bilan["REJETE"],
+        fichier_rejete=entete_rejetee,
+        rejets=[
             RejetRapport(
                 code_declarant=code_declarant_reel,
                 date_arrete=date_arrete,
@@ -165,71 +252,8 @@ def _valider(
                 valeur_recue=constat.valeur_recue,
                 message_correction=constat.message_correction,
             )
-        )
-    entete_rejetee = any(r.severite == "BLOQUANT" for r in rejets if r.entite == "entete")
-
-    for champs_emprunteur in emprunteurs:
-        id_emp = champs_emprunteur["id_emprunteur_source"]
-        constats = evaluer_regles("emprunteur", id_emp, champs_emprunteur, contexte)
-        severites_par_id.setdefault(id_emp, [])
-        for constat in constats:
-            severites_par_id[id_emp].append(constat.severite)
-            rejets.append(
-                RejetRapport(
-                    code_declarant=code_declarant_reel,
-                    date_arrete=date_arrete,
-                    entite=constat.entite,
-                    identifiant=constat.identifiant,
-                    champ=constat.champ,
-                    code=constat.code,
-                    severite=constat.severite,
-                    valeur_recue=constat.valeur_recue,
-                    message_correction=constat.message_correction,
-                )
-            )
-
-    for champs_contrat in contrats:
-        id_contrat = champs_contrat["id_contrat_source"]
-        constats = evaluer_regles("contrat", id_contrat, champs_contrat, contexte)
-        severites_par_id.setdefault(id_contrat, [])
-        for constat in constats:
-            severites_par_id[id_contrat].append(constat.severite)
-            rejets.append(
-                RejetRapport(
-                    code_declarant=code_declarant_reel,
-                    date_arrete=date_arrete,
-                    entite=constat.entite,
-                    identifiant=constat.identifiant,
-                    champ=constat.champ,
-                    code=constat.code,
-                    severite=constat.severite,
-                    valeur_recue=constat.valeur_recue,
-                    message_correction=constat.message_correction,
-                )
-            )
-        contexte.ids_contrats_vus.add(id_contrat)
-
-    decisions = {
-        identifiant: ("REJETE" if entete_rejetee else _decision(severites))
-        for identifiant, severites in severites_par_id.items()
-    }
-
-    nombre_acceptes = sum(1 for c in contrats if decisions[c["id_contrat_source"]] == "ACCEPTE")
-    nombre_reserve = sum(
-        1 for c in contrats if decisions[c["id_contrat_source"]] == "ACCEPTE_AVEC_RESERVE"
-    )
-    nombre_rejetes = sum(1 for c in contrats if decisions[c["id_contrat_source"]] == "REJETE")
-
-    rapport = RapportValidation(
-        code_declarant=code_declarant_reel,
-        date_arrete=date_arrete,
-        nombre_emprunteurs=len(emprunteurs),
-        nombre_contrats=len(contrats),
-        nombre_contrats_acceptes=nombre_acceptes,
-        nombre_contrats_reserve=nombre_reserve,
-        nombre_contrats_rejetes=nombre_rejetes,
-        fichier_rejete=entete_rejetee,
-        rejets=rejets,
+            for constat in constats
+        ],
     )
 
     if entete_rejetee:
