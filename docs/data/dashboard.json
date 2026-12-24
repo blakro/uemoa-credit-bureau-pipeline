@@ -1,6 +1,6 @@
 {
   "meta": {
-    "genere_le": "2026-08-20T14:34:06+00:00",
+    "genere_le": "2026-12-24T22:08:15+00:00",
     "seed": 42,
     "nb_arretes": 12,
     "periode_debut": "2025-08-31",
@@ -16,7 +16,7 @@
   },
   "bandeau": {
     "nb_declarations_traitees": 144,
-    "taux_acceptation_global": 0.8342079370285339,
+    "taux_acceptation_global": 0.802853394555592,
     "nb_emprunteurs_consolides": 2331,
     "auc_modele": 0.6642058996502306,
     "rappel_validation": 0.9995907509719665,
@@ -27,15 +27,15 @@
   "decisions": [
     {
       "decision": "Accepté",
-      "nb": 24427
+      "nb": 23545
     },
     {
       "decision": "Accepté avec réserve",
-      "nb": 1008
+      "nb": 934
     },
     {
       "decision": "Rejeté",
-      "nb": 5055
+      "nb": 6011
     }
   ],
   "qualite": {
@@ -45,120 +45,120 @@
         "raison_sociale": "SFD Solidarité Rurale",
         "type_etablissement": "sfd",
         "profil_qualite": "defaillant",
-        "taux_rejet": 0.49297658862876254,
-        "taux_reserve": 0.06153846153846154,
+        "taux_rejet": 0.5424749163879599,
+        "taux_reserve": 0.05418060200668896,
         "nb_contrats": 2990,
-        "nb_rejetes": 1474
+        "nb_rejetes": 1622
       },
       {
         "code_declarant": "EF000004",
         "raison_sociale": "EF Kappa Services",
         "type_etablissement": "etablissement_financier",
         "profil_qualite": "defaillant",
-        "taux_rejet": 0.3641434262948207,
-        "taux_reserve": 0.07410358565737052,
+        "taux_rejet": 0.43745019920318723,
+        "taux_reserve": 0.06454183266932272,
         "nb_contrats": 2510,
-        "nb_rejetes": 914
+        "nb_rejetes": 1098
       },
       {
         "code_declarant": "BQ000005",
         "raison_sociale": "Banque Étoile du Fleuve",
         "type_etablissement": "banque",
         "profil_qualite": "moyen",
-        "taux_rejet": 0.3296969696969697,
-        "taux_reserve": 0.024646464646464646,
+        "taux_rejet": 0.3470707070707071,
+        "taux_reserve": 0.024242424242424242,
         "nb_contrats": 2475,
-        "nb_rejetes": 816
+        "nb_rejetes": 859
       },
       {
         "code_declarant": "BQ000004",
         "raison_sociale": "Banque Horizon Sahélien",
         "type_etablissement": "banque",
         "profil_qualite": "moyen",
-        "taux_rejet": 0.27862171174509076,
-        "taux_reserve": 0.018525379770285292,
+        "taux_rejet": 0.30307521304186735,
+        "taux_reserve": 0.01778436457947388,
         "nb_contrats": 2699,
-        "nb_rejetes": 752
+        "nb_rejetes": 818
       },
       {
         "code_declarant": "BQ000006",
         "raison_sociale": "Banque Oméga du Ténéré",
         "type_etablissement": "banque",
         "profil_qualite": "defaillant",
-        "taux_rejet": 0.16223832528180354,
-        "taux_reserve": 0.09782608695652174,
+        "taux_rejet": 0.25161030595813205,
+        "taux_reserve": 0.08977455716586151,
         "nb_contrats": 2484,
-        "nb_rejetes": 403
+        "nb_rejetes": 625
       },
       {
         "code_declarant": "SF000001",
         "raison_sociale": "SFD Espoir Niamey",
         "type_etablissement": "sfd",
         "profil_qualite": "moyen",
-        "taux_rejet": 0.11166666666666666,
+        "taux_rejet": 0.13541666666666666,
         "taux_reserve": 0.029583333333333333,
         "nb_contrats": 2400,
-        "nb_rejetes": 268
+        "nb_rejetes": 325
       },
       {
         "code_declarant": "EF000003",
         "raison_sociale": "EF Delta Investissement",
         "type_etablissement": "etablissement_financier",
         "profil_qualite": "moyen",
-        "taux_rejet": 0.058530510585305104,
+        "taux_rejet": 0.08800332088003321,
         "taux_reserve": 0.019510170195101702,
         "nb_contrats": 2409,
-        "nb_rejetes": 141
+        "nb_rejetes": 212
       },
       {
         "code_declarant": "BQ000003",
         "raison_sociale": "Banque Concorde UEMOA",
         "type_etablissement": "banque",
         "profil_qualite": "moyen",
-        "taux_rejet": 0.05094263939029282,
-        "taux_reserve": 0.02286401925391095,
+        "taux_rejet": 0.07781789009225833,
+        "taux_reserve": 0.022462896109105495,
         "nb_contrats": 2493,
-        "nb_rejetes": 127
+        "nb_rejetes": 194
       },
       {
         "code_declarant": "EF000002",
         "raison_sociale": "EF Gamma Crédit",
         "type_etablissement": "etablissement_financier",
         "profil_qualite": "moyen",
-        "taux_rejet": 0.04534883720930233,
-        "taux_reserve": 0.03255813953488372,
+        "taux_rejet": 0.07131782945736434,
+        "taux_reserve": 0.031007751937984496,
         "nb_contrats": 2580,
-        "nb_rejetes": 117
-      },
-      {
-        "code_declarant": "BQ000001",
-        "raison_sociale": "Banque Alpha du Sahel",
-        "type_etablissement": "banque",
-        "profil_qualite": "excellent",
-        "taux_rejet": 0.0063264445381695485,
-        "taux_reserve": 0.0029523407844791226,
-        "nb_contrats": 2371,
-        "nb_rejetes": 15
-      },
-      {
-        "code_declarant": "EF000001",
-        "raison_sociale": "EF Béta Finances",
-        "type_etablissement": "etablissement_financier",
-        "profil_qualite": "excellent",
-        "taux_rejet": 0.005606728073688426,
-        "taux_reserve": 0.004004805766920304,
-        "nb_contrats": 2497,
-        "nb_rejetes": 14
+        "nb_rejetes": 184
       },
       {
         "code_declarant": "BQ000002",
         "raison_sociale": "Banque Zénith du Niger",
         "type_etablissement": "banque",
         "profil_qualite": "excellent",
-        "taux_rejet": 0.005422153369481022,
+        "taux_rejet": 0.010844306738962044,
         "taux_reserve": 0.003098373353989156,
         "nb_contrats": 2582,
-        "nb_rejetes": 14
+        "nb_rejetes": 28
+      },
+      {
+        "code_declarant": "BQ000001",
+        "raison_sociale": "Banque Alpha du Sahel",
+        "type_etablissement": "banque",
+        "profil_qualite": "excellent",
+        "taux_rejet": 0.010122311261071278,
+        "taux_reserve": 0.0029523407844791226,
+        "nb_contrats": 2371,
+        "nb_rejetes": 24
+      },
+      {
+        "code_declarant": "EF000001",
+        "raison_sociale": "EF Béta Finances",
+        "type_etablissement": "etablissement_financier",
+        "profil_qualite": "excellent",
+        "taux_rejet": 0.00881057268722467,
+        "taux_reserve": 0.004004805766920304,
+        "nb_contrats": 2497,
+        "nb_rejetes": 22
       }
     ],
     "top_erreurs": [
@@ -260,54 +260,54 @@
           "profil": "excellent",
           "taux_anomalie_cible": 0.01,
           "taux_rejet": [
-            0.014354066985645933,
-            0.004310344827586207,
-            0.001937984496124031,
-            0.0,
-            0.0052173913043478265,
-            0.004918032786885246,
+            0.019138755980861243,
+            0.01939655172413793,
+            0.005813953488372093,
+            0.0018248175182481751,
+            0.006956521739130435,
+            0.006557377049180328,
             0.0062402496099844,
             0.004457652303120356,
-            0.008534850640113799,
-            0.002717391304347826,
+            0.017069701280227598,
+            0.004076086956521739,
             0.007792207792207792,
-            0.008793969849246231
+            0.02135678391959799
           ]
         },
         {
           "profil": "moyen",
           "taux_anomalie_cible": 0.08,
           "taux_rejet": [
-            0.051932367149758456,
-            0.3796095444685466,
-            0.047244094488188976,
-            0.22539098436062557,
-            0.0627147766323024,
-            0.06097560975609756,
-            0.21472868217054264,
-            0.04681784930504755,
-            0.2077831827658096,
-            0.043478260869565216,
-            0.21849271690943636,
-            0.20561317876754118
+            0.0821256038647343,
+            0.39804772234273317,
+            0.0688976377952756,
+            0.24655013799448022,
+            0.09536082474226804,
+            0.0983739837398374,
+            0.23875968992248062,
+            0.08193123628383321,
+            0.23210562890896455,
+            0.06287625418060201,
+            0.23622545915136162,
+            0.22330689444783405
           ]
         },
         {
           "profil": "defaillant",
           "taux_anomalie_cible": 0.25,
           "taux_rejet": [
-            0.17551963048498845,
-            0.4288659793814433,
-            0.7407407407407407,
-            0.488013698630137,
-            0.4935275080906149,
-            0.14241960183767227,
-            0.14074074074074075,
-            0.4755244755244755,
-            0.4725130890052356,
-            0.15894868585732166,
-            0.16,
-            0.4205069124423963
+            0.24249422632794457,
+            0.5092783505154639,
+            0.7814814814814814,
+            0.5325342465753424,
+            0.5501618122977346,
+            0.2450229709035222,
+            0.22962962962962963,
+            0.5342657342657343,
+            0.5314136125654451,
+            0.22903629536921152,
+            0.2635294117647059,
+            0.47235023041474655
           ]
         }
       ]

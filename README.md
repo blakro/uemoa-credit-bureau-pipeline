@@ -115,7 +115,7 @@ observé grimpe régulièrement de **10,9 % en bande A** (meilleurs profils) à 
 ```bash
 pip install -e ".[dev]"
 
-pytest                                    # 53 tests (2 requièrent MySQL, sautés en local)
+pytest                                    # 87 tests (2 requièrent MySQL, sautés en local)
 python scripts/run_pipeline.py --seed 42  # pipeline complet → docs/data/dashboard.json
 ```
 
@@ -155,9 +155,9 @@ Deux niveaux successifs :
 
 1. **Un schéma XSD** ([`schemas/declaration_bic_v1.xsd`](schemas/declaration_bic_v1.xsd)) valide
    la structure du fichier et le format de chaque champ : dates ISO, montants à deux décimales,
-   énumérations, expressions régulières pour les numéros de pièce et de téléphone. Les messages
-   d'erreur de la bibliothèque XML, cryptiques et en anglais, sont traduits en français
-   exploitable.
+   énumérations, expressions régulières pour les numéros de pièce et de téléphone, longueurs
+   que la base peut stocker. Les messages d'erreur de la bibliothèque XML, cryptiques et en
+   anglais, sont traduits en français exploitable.
 2. **Un registre de 15 règles métier** ([`rules.py`](src/bic/validation/rules.py)) applique
    ensuite les contrôles de cohérence : encours supérieur au montant octroyé, échéance antérieure
    à l'octroi, classification incohérente avec les jours de retard…
@@ -170,9 +170,18 @@ Le message de correction est rédigé pour être actionnable, pas seulement desc
 > L'encours (1 250 000) dépasse le montant octroyé (1 000 000). Vérifiez que les intérêts courus
 > ne sont pas intégrés à l'encours en capital.
 
-Une ligne portant une erreur **bloquante** est rejetée ; une erreur **majeure** ou **mineure**
-la laisse passer mais la signale. Chaque banque reçoit un rapport CSV et un rapport HTML par
-arrêté.
+Trois niveaux de conséquence :
+
+- **La ligne.** Une erreur **bloquante** rejette la ligne ; une erreur **majeure** ou **mineure**
+  la laisse passer mais la signale.
+- **Le client et ses crédits.** Quand la fiche d'un client est rejetée, ses crédits le sont avec
+  elle : la base ne pourrait pas les enregistrer. La banque ne voit qu'une seule cause à corriger.
+- **Le fichier.** Une balise manquante ou une date d'arrêté illisible rejette le fichier entier,
+  avec le numéro de ligne en cause, **sans arrêter le traitement des autres banques**.
+
+Un test charge toutes les déclarations générées dans une base en mémoire et vérifie que
+« accepté » veut bien dire « enregistré ». Chaque banque reçoit un rapport CSV et un rapport HTML
+par arrêté.
 
 </details>
 
@@ -230,7 +239,7 @@ src/bic/
   models.py      Schéma de base de données (4 tables)
 schemas/         Le schéma XSD de déclaration
 scripts/         Point d'entrée unique du pipeline
-tests/           53 tests
+tests/           87 tests
 docs/            Tableau de bord statique (GitHub Pages)
 ```
 
@@ -297,7 +306,7 @@ dashboard — never hand-written.
 
 ```bash
 pip install -e ".[dev]"
-pytest                                    # 53 tests (2 need MySQL, skipped locally)
+pytest                                    # 87 tests (2 need MySQL, skipped locally)
 python scripts/run_pipeline.py --seed 42  # full pipeline → docs/data/dashboard.json
 ```
 
@@ -311,6 +320,8 @@ seed.
    whose exact list is kept as ground truth.
 2. **Validate** — a strict XSD schema plus a registry of 15 business rules; each record is
    accepted, accepted with reservation, or rejected, with an actionable French correction message.
+   A loan follows the rejection of its borrower, and a file with a broken structure is rejected as
+   a whole without stopping the other banks.
 3. **Resolve** — normalisation, blocking keys, RapidFuzz scoring and union-find clustering merge
    records describing the same person across banks.
 4. **Score** — a classic WoE / logistic-regression scorecard with strict observation and
