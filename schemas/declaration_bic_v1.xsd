@@ -63,6 +63,7 @@
     </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:pattern value="([A-Z]{2}-[A-Z]+-\d{8})?" />
+      <xs:maxLength value="30" />
     </xs:restriction>
   </xs:simpleType>
 
@@ -72,6 +73,7 @@
     </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:pattern value="\+\d{3}\d{8}" />
+      <xs:maxLength value="20" />
     </xs:restriction>
   </xs:simpleType>
 
@@ -81,6 +83,7 @@
     </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:enumeration value="XOF" />
+      <xs:maxLength value="3" />
     </xs:restriction>
   </xs:simpleType>
 
@@ -141,8 +144,85 @@
       <xs:documentation xml:lang="fr">Montant en francs CFA, deux décimales, jamais négatif.</xs:documentation>
     </xs:annotation>
     <xs:restriction base="xs:decimal">
+      <xs:totalDigits value="18" />
       <xs:fractionDigits value="2" />
       <xs:minInclusive value="0" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Les longueurs et bornes ci-dessous sont celles des colonnes de la base (models.py). -->
+
+  <xs:simpleType name="Identifiant">
+    <xs:annotation>
+      <xs:documentation xml:lang="fr">Identifiant attribué par le déclarant, obligatoire.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1" />
+      <xs:maxLength value="50" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Texte100">
+    <xs:restriction base="xs:string">
+      <xs:maxLength value="100" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="RaisonSociale">
+    <xs:restriction base="xs:string">
+      <xs:maxLength value="255" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Nif">
+    <xs:restriction base="xs:string">
+      <xs:maxLength value="30" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Sexe">
+    <xs:annotation>
+      <xs:documentation xml:lang="fr">Sexe d'une personne physique, vide pour une personne morale.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="M" />
+      <xs:enumeration value="F" />
+      <xs:enumeration value="" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="TypePiece">
+    <xs:annotation>
+      <xs:documentation xml:lang="fr">Type de pièce d'identité, vide lorsque non applicable.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="CNI" />
+      <xs:enumeration value="PASSEPORT" />
+      <xs:enumeration value="PERMIS" />
+      <xs:enumeration value="CARTE_CONSULAIRE" />
+      <xs:enumeration value="" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Pays">
+    <xs:annotation>
+      <xs:documentation xml:lang="fr">Code pays ISO à deux lettres (ex. NE).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Z]{2}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="Taux">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0" />
+      <xs:maxInclusive value="999.99" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="JoursRetard">
+    <xs:restriction base="xs:nonNegativeInteger">
+      <xs:maxInclusive value="99999" />
     </xs:restriction>
   </xs:simpleType>
 
@@ -150,27 +230,27 @@
 
   <xs:complexType name="Emprunteur">
     <xs:sequence>
-      <xs:element name="id_emprunteur_source" type="xs:string">
+      <xs:element name="id_emprunteur_source" type="Identifiant">
         <xs:annotation><xs:documentation xml:lang="fr">Identifiant de l'emprunteur chez le déclarant.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="type_personne" type="TypePersonne" />
-      <xs:element name="nom" type="xs:string">
+      <xs:element name="nom" type="Texte100">
         <xs:annotation><xs:documentation xml:lang="fr">Nom de famille (personne physique).</xs:documentation></xs:annotation>
       </xs:element>
-      <xs:element name="prenom" type="xs:string" />
-      <xs:element name="raison_sociale" type="xs:string">
+      <xs:element name="prenom" type="Texte100" />
+      <xs:element name="raison_sociale" type="RaisonSociale">
         <xs:annotation><xs:documentation xml:lang="fr">Dénomination sociale (personne morale).</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="date_naissance" type="DateOuVide" />
-      <xs:element name="sexe" type="xs:string" />
-      <xs:element name="type_piece" type="xs:string" />
+      <xs:element name="sexe" type="Sexe" />
+      <xs:element name="type_piece" type="TypePiece" />
       <xs:element name="numero_piece" type="NumeroPiece" />
-      <xs:element name="nif" type="xs:string">
+      <xs:element name="nif" type="Nif">
         <xs:annotation><xs:documentation xml:lang="fr">Numéro d'identification fiscale.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="telephone" type="Telephone" />
-      <xs:element name="ville" type="xs:string" />
-      <xs:element name="pays" type="xs:string" />
+      <xs:element name="ville" type="Texte100" />
+      <xs:element name="pays" type="Pays" />
     </xs:sequence>
   </xs:complexType>
 
@@ -178,14 +258,14 @@
 
   <xs:complexType name="Contrat">
     <xs:sequence>
-      <xs:element name="id_contrat_source" type="xs:string" />
-      <xs:element name="id_emprunteur_source" type="xs:string" />
+      <xs:element name="id_contrat_source" type="Identifiant" />
+      <xs:element name="id_emprunteur_source" type="Identifiant" />
       <xs:element name="type_credit" type="TypeCredit" />
       <xs:element name="date_octroi" type="xs:date" />
       <xs:element name="date_echeance" type="xs:date" />
       <xs:element name="montant_octroye" type="Montant" />
       <xs:element name="devise" type="Devise" />
-      <xs:element name="taux_interet" type="xs:decimal">
+      <xs:element name="taux_interet" type="Taux">
         <xs:annotation><xs:documentation xml:lang="fr">Taux d'intérêt annuel, en pourcentage.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="periodicite" type="Periodicite" />
@@ -198,7 +278,7 @@
         <xs:annotation><xs:documentation xml:lang="fr">Capital restant dû à l'arrêté.</xs:documentation></xs:annotation>
       </xs:element>
       <xs:element name="montant_impaye" type="Montant" />
-      <xs:element name="jours_retard" type="xs:nonNegativeInteger" />
+      <xs:element name="jours_retard" type="JoursRetard" />
       <xs:element name="classification" type="Classification" />
     </xs:sequence>
   </xs:complexType>
